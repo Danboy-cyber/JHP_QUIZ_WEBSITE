@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+        content="RCCG JHP Sunday School Bible Quiz Arena">
+
+    <title>Sunday School Bible Quiz Arena</title>
+    
+    <link rel="shortcut icon" href="./Images/Screenshot_20261124-214050_2-removebg-preview.png" type="image/x-icon">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ==============================
+         HEADER
+    =============================== -->
+
+    <header class="header">
+
+        <a href="#" class="logo" id="logoHome">
+            <img src="./Images/Screenshot_20261124-214050_2-removebg-preview.png" alt="Bible Quiz Arena Logo" srcset="">
+           JHP Bible Quiz Arena
+        </a>
+
+        <button
+            class="mobile-menu-btn"
+            id="mobileMenuBtn"
+            type="button"
+            aria-label="Open navigation"
+        >
+            ☰
+        </button>
+
+        <nav class="navbar" id="navbar">
+
+            <button
+                class="nav-link active"
+                data-view="home"
+                type="button"
+            >
+                Home
+            </button>
+
+            <button
+                class="nav-link"
+                data-view="play"
+                type="button"
+            >
+                Play Quiz
+            </button>
+
+            <button
+                class="nav-link"
+                data-view="leaderboard"
+                type="button"
+            >
+                Leaderboard
+            </button>
+
+            <button
+                class="nav-link"
+                data-view="teacher"
+                type="button"
+            >
+                Teacher
+            </button>
+
+        </nav>
+
+    </header>
+
+
+    <main>
+
+        <!-- ==============================
+             HOME PAGE
+        =============================== -->
+
+        <section
+            class="page active-page"
+            id="homePage"
+        >
+
+            <div class="hero">
+
+                <span class="hero-badge">
+                    📖 RCCG Sunday School
+                </span>
+
+                <h1>
+                    Test Your Bible Knowledge
+                </h1>
+
+                <p>
+                    Join the Sunday School Bible Quiz Arena,
+                    answer questions, and compete with other
+                    participants and parishes.
+                </p>
+
+                <div class="hero-buttons">
+
+                    <button
+                        class="primary-btn"
+                        id="startQuizBtn"
+                        type="button"
+                    >
+                        Start Quiz
+                    </button>
+
+                    <button
+                        class="secondary-btn"
+                        id="viewLeaderboardBtn"
+                        type="button"
+                    >
+                        View Leaderboard
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <div class="feature-grid">
+
+                <div class="feature-card">
+                    <span>🎮</span>
+                    <h3>Fun Quiz</h3>
+                    <p>
+                        Test what you have learned
+                        in Sunday School.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <span>🏆</span>
+                    <h3>Leaderboard</h3>
+                    <p>
+                        See the top participants
+                        and parishes.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <span>👨‍🏫</span>
+                    <h3>Teacher Dashboard</h3>
+                    <p>
+                        Teachers can manage questions
+                        and quiz sessions.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==============================
+             PLAY QUIZ PAGE
+        =============================== -->
+
+        <section
+            class="page"
+            id="playPage"
+        >
+
+            <div class="page-heading">
+
+                <span>PLAY QUIZ</span>
+
+                <h1>
+                    Join the Bible Quiz
+                </h1>
+
+                <p>
+                    Enter your details before joining
+                    the quiz with a Game PIN.
+                </p>
+
+            </div>
+
+
+            <!-- Registration -->
+
+            <div
+                class="form-card"
+                id="registrationCard"
+            >
+
+                <h2>Participant Registration</h2>
+
+                <div class="form-group">
+
+                    <label for="rn">
+                        Full Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="rn"
+                        placeholder="Enter your full name"
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="rp">
+                        Parish
+                    </label>
+
+                    <select id="rp">
+
+                        <option value="">
+                            Select your parish
+                        </option>
+
+                        <option value="Jesus Vineyard">
+                            Jesus Vineyard
+                        </option>
+
+                        <option value="Living Hope Connection">
+                            Living Hope Connection
+                        </option>
+
+                        <option value="Jesus Inspiration Center">
+                            Jesus Inspiration Center
+                        </option>
+
+                        <option value="Portal Arena">
+                            Portal Arena
+                        </option>
+
+                        <option value="Jesus Dynasty">
+                            Jesus Dynasty
+                        </option>
+
+                        <option value="Jesus Highplace">
+                            Jesus Highplace
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="rg">
+                        Gender
+                    </label>
+
+                    <select id="rg">
+
+                        <option value="">
+                            Select gender
+                        </option>
+
+                        <option value="Male">
+                            Male
+                        </option>
+
+                        <option value="Female">
+                            Female
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="rc">
+                        Class Type
+                    </label>
+
+                    <select id="rc">
+
+                        <option value="">
+                            Select class
+                        </option>
+
+                        <option value="Adult">
+                            Adult
+                        </option>
+
+                        <option value="Children">
+                            Children
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+                    <label for="rx">Phone Number *</label>
+
+                    <input
+                        type="tel"
+                        id="rx"
+                        name="phone_number"
+                        placeholder="+2348012345678"
+                        autocomplete="tel"
+                        inputmode="tel"
+                        maxlength="24"
+                        required
+                    >
+
+                    <small>
+                        Enter your phone number with your country code.
+                        Example: +2348012345678
+                    </small>
+                </div>
+
+                <button
+                    class="primary-btn full-btn"
+                    id="registerBtn"
+                    type="button"
+                >
+                    Continue to Quiz
+                </button>
+
+
+                <p
+                    class="form-message"
+                    id="registerMessage"
+                ></p>
+
+            </div>
+
+
+
+            <!-- Returning Participant Login -->
+
+            <div
+                class="form-card hidden"
+                id="participantLoginCard"
+            >
+
+                <h2>Welcome Back!</h2>
+
+                <p class="form-description">
+                    This phone number is already registered.
+                    Enter your registered phone number to continue.
+                </p>
+
+                <div class="form-group">
+
+                    <label for="loginPhoneNumber">
+                        Registered Phone Number
+                    </label>
+
+                    <input
+                        type="tel"
+                        id="loginPhoneNumber"
+                        placeholder="+2348012345678"
+                        autocomplete="tel"
+                        inputmode="tel"
+                        required
+                    >
+
+                </div>
+
+                <button
+                    class="primary-btn full-btn"
+                    id="participantLoginBtn"
+                    type="button"
+                >
+                    Continue to Quiz
+                </button>
+
+                <p
+                    class="form-message"
+                    id="participantLoginMessage"
+                ></p>
+
+                <button
+                    class="secondary-btn full-btn"
+                    id="backToRegistrationBtn"
+                    type="button"
+                >
+                    Register with Another Number
+                </button>
+
+            </div>
+
+
+            <!-- Game PIN -->
+
+            <div
+                class="form-card hidden"
+                id="gamePinCard"
+            >
+
+                <h2>Enter Game PIN</h2>
+
+                <p class="form-description">
+                    Ask your Sunday School teacher
+                    for the active Game PIN.
+                </p>
+
+                <div class="form-group">
+
+                    <label for="pn">
+                        Game PIN
+                    </label>
+
+                    <input
+                        type="text"
+                        id="pn"
+                        maxlength="6"
+                        inputmode="numeric"
+                        placeholder="Enter Game PIN"
+                    >
+
+                </div>
+
+                <button
+                    class="primary-btn full-btn"
+                    id="joinQuizBtn"
+                    type="button"
+                >
+                    Join Quiz
+                </button>
+
+                <p
+                    class="form-message"
+                    id="pinMessage"
+                ></p>
+
+            </div>
+
+
+            <!-- Quiz Area -->
+
+            <div
+                class="quiz-area hidden"
+                id="quizArea"
+            >
+
+                <div class="quiz-top">
+
+                    <div>
+
+                        <span
+                            class="question-label"
+                            id="questionNumber"
+                        >
+                            QUESTION 1
+                        </span>
+
+                        <h2
+                            id="quizSessionTitle"
+                        >
+                            Bible Quiz
+                        </h2>
+
+                    </div>
+
+                    <div class="current-score">
+
+                        <small>
+                            CURRENT SCORE
+                        </small>
+
+                        <strong
+                            id="currentScore"
+                        >
+                            0
+                        </strong>
+
+                       <div class="question-timer-container">
+                            <div class="timer-details">
+                                <span>TIME REMAINING</span>
+                                <strong id="questionTimer">20</strong>
+                                <span>SECONDS</span>
+                            </div>
+
+                            <div class="timer-track">
+                                <div id="timerProgress"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="progress-container">
+
+                    <div
+                        class="progress-fill"
+                        id="quizProgressFill"
+                    ></div>
+
+                </div>
+
+                <p
+                    class="question-progress"
+                    id="questionProgress"
+                ></p>
+
+
+                <div class="question-card">
+
+                    <h1
+                        id="questionText"
+                    ></h1>
+
+                </div>
+
+
+                <div
+                    class="quiz-options"
+                    id="quizOptions"
+                ></div>
+
+            </div>
+
+
+            <!-- Quiz Complete -->
+
+            <div
+                class="quiz-complete hidden"
+                id="quizCompleteArea"
+            >
+
+                <div class="trophy">
+                    🏆
+                </div>
+
+                <span>
+                    QUIZ COMPLETE
+                </span>
+
+                <h2>
+                    Congratulations!
+                </h2>
+
+                <div
+                    class="final-score"
+                    id="finalScore"
+                ></div>
+
+                <p
+                    id="finalScoreMessage"
+                ></p>
+
+                <button
+                    class="primary-btn"
+                    id="viewResultsLeaderboardBtn"
+                    type="button"
+                >
+                    View Leaderboard
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==============================
+             LEADERBOARD PAGE
+        =============================== -->
+
+        <section
+            class="page"
+            id="leaderboardPage"
+        >
+
+            <div class="page-heading">
+
+                <span>RANKINGS</span>
+
+                <h1>
+                    Leaderboard
+                </h1>
+
+                <p>
+                    See the leading participants
+                    and parishes.
+                </p>
+
+            </div>
+
+
+            <div class="leaderboard-grid">
+
+                <div class="leaderboard-card">
+
+                    <h2>
+                        🏆 Top Participants
+                    </h2>
+
+                    <div
+                        id="generalLeaderboard"
+                    >
+
+                        <div class="empty-state">
+                            Loading leaderboard...
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="leaderboard-card">
+
+                    <h2>
+                        ⛪ Parish Rankings
+                    </h2>
+
+                    <div
+                        id="parishLeaderboard"
+                    >
+
+                        <div class="empty-state">
+                            Loading parish rankings...
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==============================
+             TEACHER PAGE
+        =============================== -->
+
+        <section
+            class="page"
+            id="teacherPage"
+        >
+
+            <div class="page-heading">
+
+                <span>TEACHER AREA</span>
+
+                <h1>
+                    Manage Your Quiz
+                </h1>
+
+                <p>
+                    Sign in to create quiz sessions
+                    and manage questions.
+                </p>
+
+            </div>
+
+
+            <!-- Teacher Login -->
+
+            <div
+                class="form-card teacher-login-card"
+                id="teacherLogin"
+            >
+
+                <h2>
+                    Teacher Login
+                </h2>
+
+
+                <div class="form-group">
+
+                    <label for="teacherEmail">
+                        Email Address
+                    </label>
+
+                    <input
+                        type="email"
+                        id="teacherEmail"
+                        placeholder="Enter your teacher email"
+                        autocomplete="email"
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="pw">
+                        Password
+                    </label>
+
+                    <div class="password-wrapper">
+
+                        <input
+                            type="password"
+                            id="pw"
+                            placeholder="Enter password"
+                            autocomplete="current-password"
+                        >
+
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            id="togglePassword"
+                        >
+                            👁
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <button
+                    class="primary-btn full-btn"
+                    id="teacherLoginBtn"
+                    type="button"
+                >
+                    Sign In
+                </button>
+
+
+                <p
+                    class="form-message"
+                    id="teacherMessage"
+                ></p>
+
+            </div>
+
+
+            <!-- Teacher Dashboard -->
+
+            <div
+                class="teacher-dashboard hidden"
+                id="teacherDashboard"
+            >
+
+                <div
+                    class="teacher-dashboard-header"
+                >
+
+                    <div>
+
+                        <h2
+                            id="teacherName"
+                        >
+                            Sunday School Teacher
+                        </h2>
+
+                        <p
+                            id="teacherClassType"
+                        >
+                            Managing Quiz
+                        </p>
+
+                    </div>
+
+
+                    <button
+                        class="secondary-btn"
+                        id="teacherLogoutBtn"
+                        type="button"
+                    >
+                        Logout
+                    </button>
+
+                </div>
+
+
+                <div class="dashboard-tabs">
+
+                    <button
+                        class="active-tab"
+                        data-tab="sessions"
+                        type="button"
+                    >
+                        Quiz Sessions
+                    </button>
+
+                    <button
+                        data-tab="questions"
+                        type="button"
+                    >
+                        Questions
+                    </button>
+
+                    <button
+                        data-tab="participants"
+                        type="button"
+                    >
+                        Participants
+                    </button>
+
+                </div>
+
+
+                <div
+                    id="dashboardContent"
+                    class="dashboard-content"
+                ></div>
+
+            </div>
+
+        </section>
+
+
+
+
+    </main>
+
+
+    <footer>
+
+        <p>
+            © 2026 Sunday School Bible Quiz Arena.
+            All rights reserved.
+        </p>
+
+    </footer>
+
+
+    <!-- Supabase -->
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Application JavaScript -->
+
+    <script src="app.js"></script>
+
+</body>
+</html>
