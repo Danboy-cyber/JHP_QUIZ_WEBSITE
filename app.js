@@ -1,3 +1,4 @@
+
 // =====================================================
 // SUPABASE CONFIGURATION
 // =====================================================
@@ -36,6 +37,11 @@ let questionHasRendered = false;
 let quizFinished = false;
 
 let teacherProfile = null;
+
+// Registration mode is either "general" or "jhp".
+// The JHP access code is kept only in memory and is never stored in the page.
+let registrationMode = "general";
+let verifiedJhpAccessCode = "";
 
 // =====================================================
 // HELPER FUNCTIONS
@@ -262,6 +268,17 @@ async function loginParticipant() {
             return;
         }
 
+        if (
+            registrationMode === "jhp" &&
+            data.parish !== "Jesus Highplace"
+        ) {
+            showMessage(
+                "participantLoginMessage",
+                "This phone number is not registered as a Jesus Highplace participant."
+            );
+            return;
+        }
+
         participant = data;
 
         $("participantLoginCard")?.classList.add("hidden");
@@ -270,7 +287,7 @@ async function loginParticipant() {
 
         showMessage(
             "pinMessage",
-            `Welcome back, ${participant.full_name}. Enter your Game PIN to continue.`,
+            `Welcome back, ${participant.nickname || participant.full_name}. Enter your Game PIN to continue.`,
             true
         );
 
@@ -303,6 +320,7 @@ function showPage(view) {
     const pages = {
         home: "homePage",
         play: "playPage",
+        jhp: "jhpPage",
         leaderboard: "leaderboardPage",
         teacher: "teacherPage"
     };
@@ -359,6 +377,13 @@ document.querySelectorAll(".nav-link")
             "click",
             () => {
 
+                if (button.dataset.view === "play") {
+                    registrationMode = "general";
+                    verifiedJhpAccessCode = "";
+                    $("parishFormGroup")?.classList.remove("hidden");
+                    if ($("rp")) $("rp").value = "";
+                }
+
                 showPage(
                     button.dataset.view
                 );
@@ -392,7 +417,13 @@ $("logoHome")?.addEventListener(
 
 $("startQuizBtn")?.addEventListener(
     "click",
-    () => showPage("play")
+    () => {
+        registrationMode = "general";
+        verifiedJhpAccessCode = "";
+        $("parishFormGroup")?.classList.remove("hidden");
+        if ($("rp")) $("rp").value = "";
+        showPage("play");
+    }
 );
 
 $("viewLeaderboardBtn")?.addEventListener(
@@ -403,6 +434,82 @@ $("viewLeaderboardBtn")?.addEventListener(
 
 
 // =====================================================
+// JHP ACCESS CODE VERIFICATION
+// =====================================================
+
+$("verifyJhpAccessBtn")?.addEventListener(
+    "click",
+    async () => {
+
+        const code =
+            $("jhpAccessCodeInput")?.value.trim() || "";
+
+        const button =
+            $("verifyJhpAccessBtn");
+
+        if (!code) {
+            showMessage(
+                "jhpAccessMessage",
+                "Please enter the JHP access code."
+            );
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Verifying...";
+
+        showMessage("jhpAccessMessage", "");
+
+        try {
+
+            const { data, error } =
+                await supabaseClient.rpc(
+                    "verify_jhp_access_code",
+                    {
+                        p_code: code
+                    }
+                );
+
+            if (error) {
+                console.error("JHP ACCESS ERROR:", error);
+                showMessage(
+                    "jhpAccessMessage",
+                    "Unable to verify the access code. Please try again."
+                );
+                return;
+            }
+
+            if (data !== true) {
+                showMessage(
+                    "jhpAccessMessage",
+                    "Incorrect JHP access code. Please check and try again."
+                );
+                return;
+            }
+
+            registrationMode = "jhp";
+            verifiedJhpAccessCode = code;
+
+            // The parish is automatically assigned to Jesus Highplace.
+            if ($("rp")) $("rp").value = "Jesus Highplace";
+            $("parishFormGroup")?.classList.add("hidden");
+
+            $("jhpAccessCodeInput").value = "";
+            showMessage("jhpAccessMessage", "Access granted. Complete your registration.", true);
+            showPage("play");
+
+        } catch (error) {
+            console.error("JHP ACCESS VERIFICATION ERROR:", error);
+            showMessage("jhpAccessMessage", "An unexpected error occurred. Please try again.");
+        } finally {
+            button.disabled = false;
+            button.textContent = "Verify Access Code";
+        }
+
+    }
+);
+
+// =====================================================
 // PARTICIPANT REGISTRATION
 // =====================================================
 
@@ -411,7 +518,10 @@ $("registerBtn")?.addEventListener(
     async () => {
 
         const fullName = $("rn").value.trim();
-        const parish = $("rp").value;
+        const nickname = $("rnick").value.trim().replace(/\s+/g, " ");
+        const parish = registrationMode === "jhp"
+            ? "Jesus Highplace"
+            : $("rp").value;
         const gender = $("rg").value;
         const ageGroup = $("rc").value;
         const phoneInput = $("rx").value.trim();
@@ -419,11 +529,18 @@ $("registerBtn")?.addEventListener(
         const phoneNumber =
             normalizePhoneNumber(phoneInput);
 
-        if (!fullName || !parish || !gender || !ageGroup || !phoneInput) {
+        if (
+            !fullName ||
+            !nickname ||
+            !parish ||
+            !gender ||
+            !ageGroup ||
+            !phoneInput
+        ) {
 
             showMessage(
                 "registerMessage",
-                "Please complete all required fields, including your phone number."
+                "Please complete all required fields, including your nickname and phone number."
             );
 
             return;
@@ -438,6 +555,24 @@ $("registerBtn")?.addEventListener(
 
             $("rx").focus();
 
+            return;
+        }
+
+        if (nickname.length < 2 || nickname.length > 30) {
+            showMessage(
+                "registerMessage",
+                "Your nickname must be between 2 and 30 characters."
+            );
+            $("rnick").focus();
+            return;
+        }
+
+        if (registrationMode === "jhp" && !verifiedJhpAccessCode) {
+            showMessage(
+                "registerMessage",
+                "Please verify the JHP access code before registering."
+            );
+            showPage("jhp");
             return;
         }
 
@@ -480,31 +615,98 @@ $("registerBtn")?.addEventListener(
             // Existing participant: redirect to login.
             if (existingParticipant) {
 
-                showParticipantLogin(phoneNumber);
+                // In JHP mode, do not let a participant from another parish
+                // use this protected registration route.
+                const { data: existingAccount, error: existingAccountError } =
+                    await supabaseClient
+                        .from("participants")
+                        .select("id,parish")
+                        .eq("phone_number", phoneNumber)
+                        .maybeSingle();
 
+                if (existingAccountError) {
+                    showMessage("registerMessage", "Unable to verify the existing participant account.");
+                    return;
+                }
+
+                if (
+                    registrationMode === "jhp" &&
+                    existingAccount?.parish !== "Jesus Highplace"
+                ) {
+                    showMessage(
+                        "registerMessage",
+                        "This phone number is already registered under another parish."
+                    );
+                    return;
+                }
+
+                showParticipantLogin(phoneNumber);
+                return;
+            }
+
+            // Nicknames are unique regardless of letter casing.
+            const { data: existingNickname, error: nicknameLookupError } =
+                await supabaseClient
+                    .from("participants")
+                    .select("id")
+                    .ilike("nickname", nickname.replace(/[\%_]/g, "\\$&"))
+                    .limit(1)
+                    .maybeSingle();
+
+            if (nicknameLookupError) {
+                console.error("NICKNAME LOOKUP ERROR:", nicknameLookupError);
+                showMessage("registerMessage", "Unable to verify this nickname. Please try again.");
+                return;
+            }
+
+            if (existingNickname) {
+                showMessage("registerMessage", "That nickname is already in use. Please choose another one.");
+                $("rnick").focus();
                 return;
             }
 
             registerButton.textContent = "Registering...";
 
-            const {
-                data,
-                error
-            } = await supabaseClient
-                .from("participants")
-                .insert({
+            let data;
+            let error;
 
-                    full_name: fullName,
-                    parish,
-                    gender,
-                    age_group: ageGroup,
-                    phone_number: phoneNumber,
-                    additional_info: null,
-                    class_type: classType
+            if (registrationMode === "jhp") {
+                // The database RPC re-checks the access code and inserts the
+                // JHP participant. The browser cannot authorize a JHP insert alone.
+                const result = await supabaseClient.rpc(
+                    "register_jhp_participant",
+                    {
+                        p_access_code: verifiedJhpAccessCode,
+                        p_full_name: fullName,
+                        p_nickname: nickname,
+                        p_gender: gender,
+                        p_age_group: ageGroup,
+                        p_phone_number: phoneNumber,
+                        p_class_type: classType
+                    }
+                );
 
-                })
-                .select()
-                .single();
+                data = result.data;
+                error = result.error;
+            } else {
+                const result = await supabaseClient
+                    .from("participants")
+                    .insert({
+                        full_name: fullName,
+                        nickname,
+                        parish,
+                        gender,
+                        age_group: ageGroup,
+                        phone_number: phoneNumber,
+                        additional_info: null,
+                        class_type: classType
+                    })
+                    .select()
+                    .single();
+
+                data = result.data;
+                error = result.error;
+            }
 
             if (error) {
 
@@ -515,9 +717,22 @@ $("registerBtn")?.addEventListener(
 
                 if (error.code === "23505") {
 
-                    // Another registration may have used this
-                    // number between the lookup and insert.
-                    showParticipantLogin(phoneNumber);
+                    // Check whether the phone number was registered in the
+                    // meantime. Otherwise the nickname is already taken.
+                    const { data: phoneMatch } = await supabaseClient
+                        .from("participants")
+                        .select("id")
+                        .eq("phone_number", phoneNumber)
+                        .maybeSingle();
+
+                    if (phoneMatch) {
+                        showParticipantLogin(phoneNumber);
+                    } else {
+                        showMessage(
+                            "registerMessage",
+                            "That nickname is already in use. Please choose another one."
+                        );
+                    }
 
                 } else if (error.code === "23514") {
 
@@ -539,6 +754,7 @@ $("registerBtn")?.addEventListener(
             }
 
             participant = data;
+            verifiedJhpAccessCode = "";
 
             $("registrationCard").classList.add("hidden");
             $("gamePinCard").classList.remove("hidden");
@@ -588,6 +804,17 @@ $("joinQuizBtn")?.addEventListener(
                 "Please register or log in first."
             );
 
+            return;
+        }
+
+        if (
+            registrationMode === "jhp" &&
+            participant.parish !== "Jesus Highplace"
+        ) {
+            showMessage(
+                "pinMessage",
+                "Only registered Jesus Highplace participants can continue through the JHP entry page."
+            );
             return;
         }
 
@@ -703,7 +930,6 @@ $("joinQuizBtn")?.addEventListener(
 
 
 
-
 // =====================================================
 // START QUIZ
 // =====================================================
@@ -782,7 +1008,8 @@ async function startQuiz() {
     } =
         await supabaseClient
             .from("quiz_attempts")
-            .insert({                participant_id:
+            .insert({
+                participant_id:
                     participant.id,
 
                 session_id:
@@ -998,6 +1225,7 @@ async function answerQuestion(
         if (
             option.originalIndex ===
             question.correct_answer
+
         ) {
 
             button.classList.add(
@@ -1178,7 +1406,7 @@ async function completeQuiz() {
     `;
 
     $("finalScoreMessage").textContent =
-        `Great job, ${participant.full_name}! Your score has been saved.`;
+        `Great job, ${participant.nickname || participant.full_name}! Your score has been saved.`;
 
 }
 
@@ -1216,6 +1444,7 @@ async function loadLeaderboard() {
                 status,
                 participants (
                     id,
+                    nickname,
                     full_name,
                     parish
                 )
@@ -1254,7 +1483,7 @@ async function loadLeaderboard() {
                 playerScores[player.id] = {
 
                     name:
-                        player.full_name,
+                        player.nickname || player.full_name,
 
                     parish:
                         player.parish,
@@ -1287,12 +1516,9 @@ async function loadLeaderboard() {
     sortedPlayers.forEach(
         player => {
 
-            if (
-                !parishScores[player.parish]
-            ) {
+            if (!parishScores[player.parish]) {
 
-                parishScores[player.parish] =
-                    0;
+                parishScores[player.parish] = 0;
 
             }
 
@@ -1304,14 +1530,10 @@ async function loadLeaderboard() {
 
     const sortedParishes =
         Object.entries(parishScores)
-            .map(
-                ([parish, score]) => ({
-
-                    parish,
-                    score
-
-                })
-            )
+            .map(([parish, score]) => ({
+                parish,
+                score
+            }))
             .sort(
                 (a, b) =>
                     b.score - a.score
@@ -1322,6 +1544,10 @@ async function loadLeaderboard() {
     );
 
 }
+
+// =====================================================
+// RENDER INDIVIDUAL LEADERBOARD
+// =====================================================
 
 function renderIndividualLeaderboard(players) {
 
@@ -1334,7 +1560,7 @@ function renderIndividualLeaderboard(players) {
 
         container.innerHTML = `
             <div class="empty-state">
-                No completed quiz scores available yet.
+                No completed quiz attempts yet.
             </div>
         `;
 
@@ -1342,14 +1568,23 @@ function renderIndividualLeaderboard(players) {
 
     }
 
-    container.innerHTML =
-        players.map(
-            (player, index) => `
+    container.innerHTML = players
+        .map((player, index) => {
 
-                <div class="leaderboard-row">
+            const rank = index + 1;
 
-                    <div class="rank">
-                        #${index + 1}
+            let medal = "";
+
+            if (rank === 1) medal = "🥇";
+            else if (rank === 2) medal = "🥈";
+            else if (rank === 3) medal = "🥉";
+            else medal = rank;
+
+            return `
+                <div class="leaderboard-item">
+
+                    <div class="leaderboard-rank">
+                        ${medal}
                     </div>
 
                     <div class="leaderboard-player">
@@ -1364,16 +1599,21 @@ function renderIndividualLeaderboard(players) {
 
                     </div>
 
-                    <strong class="leaderboard-score">
-                        ${player.score} pts
-                    </strong>
+                    <div class="leaderboard-score">
+                        ${Math.round(player.score)}
+                    </div>
 
                 </div>
+            `;
 
-            `
-        ).join("");
+        })
+        .join("");
 
 }
+
+// =====================================================
+// RENDER PARISH LEADERBOARD
+// =====================================================
 
 function renderParishLeaderboard(parishes) {
 
@@ -1394,181 +1634,405 @@ function renderParishLeaderboard(parishes) {
 
     }
 
-    container.innerHTML =
-        parishes.map(
-            (item, index) => `
+    container.innerHTML = parishes
+        .map((parish, index) => {
 
-                <div class="parish-ranking-row">
+            const rank = index + 1;
 
-                    <div>
+            let medal = "";
+
+            if (rank === 1) medal = "🥇";
+            else if (rank === 2) medal = "🥈";
+            else if (rank === 3) medal = "🥉";
+            else medal = rank;
+
+            return `
+                <div class="leaderboard-item">
+
+                    <div class="leaderboard-rank">
+                        ${medal}
+                    </div>
+
+                    <div class="leaderboard-player">
 
                         <strong>
-                            #${index + 1}
-                            ${escapeHTML(item.parish)}
+                            ${escapeHTML(parish.parish)}
                         </strong>
-
-                        <small>
-                            Parish Ranking
-                        </small>
 
                     </div>
 
-                    <strong class="leaderboard-score">
-                        ${item.score} pts
-                    </strong>
+                    <div class="leaderboard-score">
+                        ${Math.round(parish.score)}
+                    </div>
 
                 </div>
+            `;
 
-            `
-        ).join("");
+        })
+        .join("");
+
+}
+
+
+
+// =====================================================
+// QUIZ TIMER
+// =====================================================
+
+function startQuestionTimer() {
+
+    clearInterval(questionTimerInterval);
+
+    if (
+        questionAnswered ||
+        quizStatus !== "open" ||
+        quizFinished
+    ) {
+        return;
+    }
+
+    questionStartTime = Date.now();
+    timerLastTick = questionStartTime;
+
+    updateQuestionTimerDisplay();
+
+    questionTimerInterval = setInterval(() => {
+
+        if (
+            questionAnswered ||
+            quizStatus !== "open" ||
+            quizFinished
+        ) {
+            clearInterval(questionTimerInterval);
+            return;
+        }
+
+        const elapsed =
+            (Date.now() - questionStartTime) / 1000;
+
+        remainingQuestionTime = Math.max(
+            0,
+            QUESTION_TIME_LIMIT - elapsed
+        );
+
+        updateQuestionTimerDisplay();
+
+        if (remainingQuestionTime <= 0) {
+
+            clearInterval(questionTimerInterval);
+
+            answerQuestion(
+                null,
+                null,
+                true
+            );
+
+        }
+
+    }, 100);
+
+}
+
+function updateQuestionTimerDisplay() {
+
+    const seconds = Math.ceil(
+        remainingQuestionTime
+    );
+
+    if ($("questionTimer")) {
+        $("questionTimer").textContent =
+            seconds;
+    }
+
+    if ($("timerProgress")) {
+
+        const percentage =
+            (remainingQuestionTime /
+                QUESTION_TIME_LIMIT) * 100;
+
+        $("timerProgress").style.width =
+            `${percentage}%`;
+
+    }
+
+    if ($("questionTimer")) {
+
+        $("questionTimer").classList.toggle(
+            "timer-warning",
+            remainingQuestionTime <= 5
+        );
+
+    }
 
 }
 
 // =====================================================
-// PASSWORD VISIBILITY
+// QUIZ SESSION STATUS
 // =====================================================
 
-$("togglePassword")
-    ?.addEventListener(
-        "click",
-        () => {
+function showQuizStatusNotice(message, show = true) {
 
-            const passwordInput =
-                $("pw");
+    let notice =
+        $("quizStatusNotice");
 
-            if (
-                passwordInput.type ===
-                "password"
-            ) {
+    if (!notice) {
 
-                passwordInput.type =
-                    "text";
+        notice = document.createElement("div");
 
-                $("togglePassword").textContent =
-                    "🙈";
+        notice.id = "quizStatusNotice";
+        notice.className = "quiz-status-notice";
 
-            } else {
+        $("quizArea")?.prepend(notice);
 
-                passwordInput.type =
-                    "password";
+    }
 
-                $("togglePassword").textContent =
-                    "👁";
+    notice.textContent = message;
 
-            }
-
-        }
+    notice.classList.toggle(
+        "hidden",
+        !show
     );
 
-    // =====================================================
-// TEACHER LOGIN
-// =====================================================
+}
 
-$("teacherLoginBtn")
-    ?.addEventListener(
-        "click",
+function startQuizStatusPolling() {
+
+    clearInterval(quizStatusPollInterval);
+
+    quizStatusPollInterval = setInterval(
         async () => {
 
-            const email =
-                $("teacherEmail")
-                    .value
-                    .trim();
-
-            const password =
-                $("pw").value;
-
-            showMessage(
-                "teacherMessage",
-                ""
-            );
-
             if (
-                !email ||
-                !password
+                !currentSession ||
+                quizFinished
             ) {
+                clearInterval(quizStatusPollInterval);
+                return;
+            }
 
-                showMessage(
-                    "teacherMessage",
-                    "Please enter your email and password."
+            const {
+                data,
+                error
+            } = await supabaseClient
+                .from("quiz_sessions")
+                .select("status,is_active")
+                .eq("id", currentSession.id)
+                .single();
+
+            if (error) {
+
+                console.error(
+                    "QUIZ STATUS POLLING ERROR:",
+                    error
                 );
 
                 return;
 
             }
 
-            const loginButton =
-                $("teacherLoginBtn");
+            if (!data) return;
 
-            loginButton.disabled = true;
+            if (
+                data.is_active === false ||
+                data.status === "ended"
+            ) {
 
-            loginButton.textContent =
-                "Signing in...";
+                await applyQuizSessionStatus("ended");
 
-            try {
-
-                const {
-                    data,
-                    error
-                } =
-                    await supabaseClient.auth
-                        .signInWithPassword({
-
-                            email,
-                            password
-
-                        });
-
-                if (error) {
-
-                    console.error(error);
-
-                    showMessage(
-                        "teacherMessage",
-                        error.message
-                    );
-
-                    return;
-
-                }
-
-                if (
-                    !data ||
-                    !data.user
-                ) {
-
-                    showMessage(
-                        "teacherMessage",
-                        "Unable to sign in. Please try again."
-                    );
-
-                    return;
-
-                }
-
-                await loadTeacherProfile(
-                    data.user
-                );
-
-            } catch (error) {
-
-                console.error(error);
-
-                showMessage(
-                    "teacherMessage",
-                    "An unexpected error occurred."
-                );
-
-            } finally {
-
-                loginButton.disabled = false;
-
-                loginButton.textContent =
-                    "Sign In";
+                return;
 
             }
 
-        }
+            if (data.status !== quizStatus) {
+
+                await applyQuizSessionStatus(
+                    data.status
+                );
+
+            }
+
+        },
+        2000
     );
+
+}
+
+async function applyQuizSessionStatus(status) {
+
+    if (quizFinished) return;
+
+    quizStatus = status;
+
+    if (status === "waiting") {
+
+        clearInterval(questionTimerInterval);
+
+        showQuizStatusNotice(
+            "Waiting for your teacher to start the quiz...",
+            true
+        );
+
+        $("quizOptions").innerHTML = "";
+
+        if ($("questionText")) {
+            $("questionText").textContent =
+                "Your quiz will begin when your teacher starts the session.";
+        }
+
+        return;
+
+    }
+
+    if (status === "paused") {
+
+        clearInterval(questionTimerInterval);
+
+        showQuizStatusNotice(
+            "The quiz is paused by your teacher. Please wait...",
+            true
+        );
+
+        return;
+
+    }
+
+    if (status === "open") {
+
+        showQuizStatusNotice("", false);
+
+        if (!questionHasRendered) {
+
+            renderQuestion();
+
+        } else if (!questionAnswered) {
+
+            startQuestionTimer();
+
+        }
+
+        return;
+
+    }
+
+    if (status === "ended") {
+
+        clearInterval(questionTimerInterval);
+        clearInterval(quizStatusPollInterval);
+
+        showQuizStatusNotice(
+            "The teacher has ended this quiz session.",
+            true
+        );
+
+        await completeQuiz();
+
+    }
+
+}
+
+
+
+// =====================================================
+// TEACHER AUTHENTICATION
+// =====================================================
+
+$("teacherLoginBtn")?.addEventListener(
+    "click",
+    async () => {
+
+        const email =
+            $("teacherEmail").value.trim();
+
+        const password =
+            $("pw").value;
+
+        if (!email || !password) {
+
+            showMessage(
+                "teacherMessage",
+                "Enter your email address and password."
+            );
+
+            return;
+
+        }
+
+        const loginButton =
+            $("teacherLoginBtn");
+
+        loginButton.disabled = true;
+        loginButton.textContent = "Signing in...";
+
+        showMessage("teacherMessage", "");
+
+        try {
+
+            const {
+                data,
+                error
+            } = await supabaseClient.auth
+                .signInWithPassword({
+
+                    email,
+                    password
+
+                });
+
+            if (error) {
+
+                console.error(
+                    "TEACHER LOGIN ERROR:",
+                    error
+                );
+
+                showMessage(
+                    "teacherMessage",
+                    error.message
+                );
+
+                return;
+
+            }
+
+            await loadTeacherProfile(
+                data.user
+            );
+
+        } catch (error) {
+
+            console.error(error);
+
+            showMessage(
+                "teacherMessage",
+                "Unable to sign in. Please try again."
+            );
+
+        } finally {
+
+            loginButton.disabled = false;
+            loginButton.textContent = "Sign In";
+
+        }
+
+    }
+);
+
+$("togglePassword")?.addEventListener(
+    "click",
+    () => {
+
+        const passwordInput =
+            $("pw");
+
+        if (!passwordInput) return;
+
+        passwordInput.type =
+            passwordInput.type === "password"
+                ? "text"
+                : "password";
+
+    }
+);
 
 // =====================================================
 // LOAD TEACHER PROFILE
@@ -1579,47 +2043,38 @@ async function loadTeacherProfile(user) {
     const {
         data: profile,
         error
-    } =
-        await supabaseClient
-            .from("profiles")
-            .select("*")
-            .eq(
-                "id",
-                user.id
-            )
-            .single();
+    } = await supabaseClient
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
 
-    if (
-        error ||
-        !profile
-    ) {
+    if (error || !profile) {
 
-        console.error(error);
+        console.error(
+            "TEACHER PROFILE ERROR:",
+            error
+        );
 
         showMessage(
             "teacherMessage",
-            "Your teacher profile was not found."
+            "Teacher profile not found."
         );
 
-        await supabaseClient.auth
-            .signOut();
+        await supabaseClient.auth.signOut();
 
         return;
 
     }
 
-    if (
-        profile.role !==
-        "teacher"
-    ) {
+    if (profile.role !== "teacher") {
 
         showMessage(
             "teacherMessage",
-            "This account is not authorized as a teacher."
+            "You do not have permission to access the teacher dashboard."
         );
 
-        await supabaseClient.auth
-            .signOut();
+        await supabaseClient.auth.signOut();
 
         return;
 
@@ -1634,8 +2089,7 @@ async function loadTeacherProfile(user) {
         .classList.remove("hidden");
 
     $("teacherName").textContent =
-        profile.full_name ||
-        "Sunday School Teacher";
+        profile.full_name || user.email;
 
     $("teacherClassType").textContent =
         `Managing: ${
@@ -1644,9 +2098,7 @@ async function loadTeacherProfile(user) {
                 : "Children Quiz"
         }`;
 
-    loadDashboardTab(
-        "sessions"
-    );
+    loadDashboardTab("sessions");
 
 }
 
@@ -1654,57 +2106,48 @@ async function loadTeacherProfile(user) {
 // TEACHER LOGOUT
 // =====================================================
 
-$("teacherLogoutBtn")
-    ?.addEventListener(
-        "click",
-        async () => {
+$("teacherLogoutBtn")?.addEventListener(
+    "click",
+    async () => {
 
-            await supabaseClient.auth
-                .signOut();
+        await supabaseClient.auth.signOut();
 
-            teacherProfile = null;
+        teacherProfile = null;
 
-            $("teacherDashboard")
-                .classList.add("hidden");
+        $("teacherDashboard")
+            .classList.add("hidden");
 
-            $("teacherLogin")
-                .classList.remove("hidden");
+        $("teacherLogin")
+            .classList.remove("hidden");
 
-            $("teacherEmail").value = "";
+        $("pw").value = "";
 
-            $("pw").value = "";
+        showMessage(
+            "teacherMessage",
+            "You have been logged out.",
+            true
+        );
 
-        }
-    );
+    }
+);
 
 // =====================================================
-// DASHBOARD TABS
+// TEACHER DASHBOARD TABS
 // =====================================================
 
-document.querySelectorAll(
-    ".dashboard-tabs button"
-).forEach(
-    button => {
+document.querySelectorAll("[data-tab]")
+    .forEach(button => {
 
         button.addEventListener(
             "click",
             () => {
 
-                document.querySelectorAll(
-                    ".dashboard-tabs button"
-                ).forEach(
-                    tab => {
+                document.querySelectorAll("[data-tab]")
+                    .forEach(tab => {
+                        tab.classList.remove("active-tab");
+                    });
 
-                        tab.classList.remove(
-                            "active-tab"
-                        );
-
-                    }
-                );
-
-                button.classList.add(
-                    "active-tab"
-                );
+                button.classList.add("active-tab");
 
                 loadDashboardTab(
                     button.dataset.tab
@@ -1713,8 +2156,7 @@ document.querySelectorAll(
             }
         );
 
-    }
-);
+    });
 
 function loadDashboardTab(tab) {
 
@@ -1733,6 +2175,10 @@ function loadDashboardTab(tab) {
     }
 
 }
+
+// =====================================================
+// END OF PART 2
+// =====================================================
 
 // =====================================================
 // QUIZ SESSIONS DASHBOARD
@@ -2396,9 +2842,280 @@ async function addQuestion() {
 
     }
 
+    $("newQuestion").value = "";
+    $("optionA").value = "";
+    $("optionB").value = "";
+    $("optionC").value = "";
+    $("optionD").value = "";
+
+    alert("Question added successfully.");
+
+    loadTeacherQuestions();
+
+}
+
+// =====================================================
+// LOAD TEACHER QUESTIONS
+// =====================================================
+
+async function loadTeacherQuestions() {
+
+    const container =
+        $("questionsList");
+
+    if (!container) return;
+
+    const {
+        data,
+        error
+    } =
+        await supabaseClient
+            .from("questions")
+            .select("*")
+            .eq(
+                "class_type",
+                teacherProfile.class_type
+            )
+            .order(
+                "created_at",
+                {
+                    ascending: false
+                }
+            );
+
+    if (error) {
+
+        console.error(error);
+
+        container.innerHTML = `
+            <div class="empty-state">
+                Unable to load questions.
+            </div>
+        `;
+
+        return;
+
+    }
+
+    if (!data || !data.length) {
+
+        container.innerHTML = `
+            <div class="empty-state">
+                No questions have been added yet.
+            </div>
+        `;
+
+        return;
+
+    }
+
+    container.innerHTML =
+        data.map(
+            (question, index) => {
+
+                const options =
+                    Array.isArray(question.options)
+                        ? question.options
+                        : [];
+
+                return `
+
+                    <div class="question-management-card">
+
+                        <div class="question-management-header">
+
+                            <strong>
+                                Question ${index + 1}
+                            </strong>
+
+                            <button
+                                class="delete-question-btn"
+                                data-id="${question.id}"
+                                type="button"
+                            >
+                                Delete
+                            </button>
+
+                        </div>
+
+                        <p>
+                            ${escapeHTML(question.question)}
+                        </p>
+
+                        <div class="question-management-options">
+
+                            ${options.map(
+                                (option, optionIndex) => `
+                                    <p>
+                                        ${String.fromCharCode(65 + optionIndex)}.
+                                        ${escapeHTML(option)}
+                                    </p>
+                                `
+                            ).join("")}
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            }
+        ).join("");
+
+    container.querySelectorAll(".delete-question-btn")
+        .forEach(button => {
+
+            button.addEventListener(
+                "click",
+                async () => {
+
+                    const confirmed = confirm(
+                        "Are you sure you want to delete this question?"
+                    );
+
+                    if (!confirmed) return;
+
+                    const { error } =
+                        await supabaseClient
+                            .from("questions")
+                            .delete()
+                            .eq(
+                                "id",
+                                button.dataset.id
+                            )
+                            .eq(
+                                "class_type",
+                                teacherProfile.class_type
+                            );
+
+                    if (error) {
+
+                        console.error(error);
+
+                        alert(
+                            "Unable to delete question: " +
+                            error.message
+                        );
+
+                        return;
+
+                    }
+
+                    loadTeacherQuestions();
+
+                }
+            );
+
+        });
+
+}
+
+// =====================================================
+// END OF PART 3
+// =====================================================
+
+async function addQuestion() {
+
+    const question =
+        $("newQuestion")
+            .value
+            .trim();
+
+    const options = [
+
+        $("optionA").value.trim(),
+
+        $("optionB").value.trim(),
+
+        $("optionC").value.trim(),
+
+        $("optionD").value.trim()
+
+    ];
+
+    const correctAnswer =
+        Number(
+            $("correctAnswer").value
+        );
+
+    if (
+        !question ||
+        options.some(
+            option => !option
+        )
+    ) {
+
+        alert(
+            "Please complete the question and all four answers."
+        );
+
+        return;
+
+    }
+
+    const {
+        data: authData,
+        error: authError
+    } =
+        await supabaseClient.auth
+            .getUser();
+
+    if (
+        authError ||
+        !authData.user
+    ) {
+
+        alert(
+            "Your login session has expired."
+        );
+
+        return;
+
+    }
+
+    const { error } =
+        await supabaseClient
+            .from("questions")
+            .insert({
+
+                question,
+
+                options,
+
+                correct_answer:
+                    correctAnswer,
+
+                category:
+                    teacherProfile.class_type,
+
+                class_type:
+                    teacherProfile.class_type,
+
+                created_by:
+                    authData.user.id
+
+            });
+
+    if (error) {
+
+        console.error("QUESTION SAVE ERROR:", error);
+
+        alert(
+            "Unable to save question: " +
+            error.message
+        );
+
+        return;
+
+    }
+
     renderQuestionsDashboard();
 
 }
+
+// =====================================================
+// LOAD TEACHER QUESTIONS
+// =====================================================
 
 async function loadTeacherQuestions() {
 
@@ -2538,10 +3255,10 @@ async function renderParticipantsDashboard() {
     $("dashboardContent").innerHTML = `
         <div class="teacher-card">
             <h2>Registered Participants</h2>
-            <p>Search participants by name, parish, or phone number. Teachers can remove participants from their own quiz class.</p>
+            <p>Search participants by full name, nickname, parish, or phone number. Teachers can remove participants from their own quiz class.</p>
             <div class="form-group">
                 <label for="participantSearch">Search participants</label>
-                <input type="search" id="participantSearch" placeholder="Search name, parish, or phone number">
+                <input type="search" id="participantSearch" placeholder="Search full name, nickname, parish, or phone">
             </div>
             <button class="secondary-btn" id="refreshParticipantsBtn" type="button">Refresh List</button>
             <div id="participantsList">Loading participants...</div>
@@ -2570,7 +3287,7 @@ async function loadTeacherParticipantScores() {
             score,
             total_questions,
             status,
-            participants (full_name, parish, class_type),
+            participants (full_name, nickname, parish, class_type),
             quiz_sessions (title, class_type)
         `);
 
@@ -2594,6 +3311,7 @@ async function loadTeacherParticipantScores() {
         <div class="participant-row">
             <div>
                 <strong>${escapeHTML(attempt.participants.full_name)}</strong>
+                <p>Nickname: ${escapeHTML(attempt.participants.nickname || "Not set")}</p>
                 <p>${escapeHTML(attempt.participants.parish)} • ${escapeHTML(attempt.quiz_sessions?.title || "Quiz")}</p>
             </div>
             <div>
@@ -2613,7 +3331,7 @@ async function loadTeacherParticipants() {
 
     const { data, error } = await supabaseClient
         .from("participants")
-        .select("id,full_name,parish,gender,age_group,class_type,phone_number,created_at")
+        .select("id,full_name,nickname,parish,gender,age_group,class_type,phone_number,created_at")
         .eq("class_type", teacherProfile.class_type)
         .order("created_at", { ascending: false });
 
@@ -2636,6 +3354,7 @@ function renderParticipantsList() {
     const filtered = teacherParticipantsCache.filter(person => {
         const haystack = [
             person.full_name,
+            person.nickname,
             person.parish,
             person.phone_number,
             person.age_group
@@ -2651,7 +3370,8 @@ function renderParticipantsList() {
     list.innerHTML = filtered.map(person => `
         <div class="participant-row">
             <div class="participant-details">
-                <strong>${escapeHTML(person.full_name)}</strong>
+                <strong>Full name: ${escapeHTML(person.full_name)}</strong>
+                <p>Nickname: <strong>${escapeHTML(person.nickname || "Not set")}</strong></p>
                 <p>${escapeHTML(person.parish)} • ${escapeHTML(person.age_group || "")}</p>
                 <p>Phone / Student ID: <strong>${escapeHTML(person.phone_number || "Not provided")}</strong></p>
             </div>
@@ -2725,7 +3445,6 @@ async function checkExistingTeacherLogin() {
 // =====================================================
 // INITIALIZE APPLICATION
 // =====================================================
-
 
 
 // If the participant login card already exists in the HTML,
@@ -2938,5 +3657,3 @@ function startQuestionTimer(resetTime = true) {
 }
 
 checkExistingTeacherLogin();
-
-loadLeaderboard();

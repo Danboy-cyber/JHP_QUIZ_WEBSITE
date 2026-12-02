@@ -1,18 +1,21 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
 
-    <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <meta name="description"
         content="RCCG JHP Sunday School Bible Quiz Arena">
 
     <title>Sunday School Bible Quiz Arena</title>
-    
-    <link rel="shortcut icon" href="./Images/Screenshot_20261124-214050_2-removebg-preview.png" type="image/x-icon">
-    <link rel="stylesheet" href="style.css">
+
+    <link rel="shortcut icon"
+        href="./Images/Screenshot_20261124-214050_2-removebg-preview.png"
+        type="image/x-icon">
+
+    <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
@@ -24,8 +27,11 @@
     <header class="header">
 
         <a href="#" class="logo" id="logoHome">
-            <img src="./Images/Screenshot_20261124-214050_2-removebg-preview.png" alt="Bible Quiz Arena Logo" srcset="">
-           JHP Bible Quiz Arena
+            <img
+                src="./Images/Screenshot_20261124-214050_2-removebg-preview.png"
+                alt="Bible Quiz Arena Logo"
+            >
+            JHP Bible Quiz Arena
         </a>
 
         <button
@@ -53,6 +59,16 @@
                 type="button"
             >
                 Play Quiz
+            </button>
+
+            <!-- JHP CANDIDATES ONLY -->
+
+            <button
+                class="nav-link"
+                data-view="jhp"
+                type="button"
+            >
+                JHP Candidates
             </button>
 
             <button
@@ -130,7 +146,9 @@
 
                 <div class="feature-card">
                     <span>🎮</span>
+
                     <h3>Fun Quiz</h3>
+
                     <p>
                         Test what you have learned
                         in Sunday School.
@@ -139,7 +157,9 @@
 
                 <div class="feature-card">
                     <span>🏆</span>
+
                     <h3>Leaderboard</h3>
+
                     <p>
                         See the top participants
                         and parishes.
@@ -148,7 +168,9 @@
 
                 <div class="feature-card">
                     <span>👨‍🏫</span>
+
                     <h3>Teacher Dashboard</h3>
+
                     <p>
                         Teachers can manage questions
                         and quiz sessions.
@@ -162,6 +184,7 @@
 
         <!-- ==============================
              PLAY QUIZ PAGE
+             GENERAL PARTICIPANTS
         =============================== -->
 
         <section
@@ -185,14 +208,19 @@
             </div>
 
 
-            <!-- Registration -->
+            <!-- PARTICIPANT REGISTRATION -->
 
             <div
                 class="form-card"
                 id="registrationCard"
             >
 
-                <h2>Participant Registration</h2>
+                <h2>
+                    Participant Registration
+                </h2>
+
+
+                <!-- FULL NAME -->
 
                 <div class="form-group">
 
@@ -203,19 +231,58 @@
                     <input
                         type="text"
                         id="rn"
+                        name="full_name"
                         placeholder="Enter your full name"
+                        autocomplete="name"
+                        required
                     >
 
                 </div>
 
 
+                <!-- NICKNAME -->
+
                 <div class="form-group">
+
+                    <label for="rnick">
+                        Nickname
+                    </label>
+
+                    <input
+                        type="text"
+                        id="rnick"
+                        name="nickname"
+                        placeholder="Enter your preferred nickname"
+                        minlength="2"
+                        maxlength="30"
+                        autocomplete="nickname"
+                        required
+                    >
+
+                    <small>
+                        Your nickname will appear on the leaderboard
+                        and other public areas instead of your full name.
+                    </small>
+
+                </div>
+
+
+                <!-- PARISH -->
+
+                <div
+                    class="form-group"
+                    id="parishFormGroup"
+                >
 
                     <label for="rp">
                         Parish
                     </label>
 
-                    <select id="rp">
+                    <select
+                        id="rp"
+                        name="parish"
+                        required
+                    >
 
                         <option value="">
                             Select your parish
@@ -241,14 +308,12 @@
                             Jesus Dynasty
                         </option>
 
-                        <option value="Jesus Highplace">
-                            Jesus Highplace
-                        </option>
-
                     </select>
 
                 </div>
 
+
+                <!-- GENDER -->
 
                 <div class="form-group">
 
@@ -256,7 +321,11 @@
                         Gender
                     </label>
 
-                    <select id="rg">
+                    <select
+                        id="rg"
+                        name="gender"
+                        required
+                    >
 
                         <option value="">
                             Select gender
@@ -275,13 +344,19 @@
                 </div>
 
 
+                <!-- CLASS TYPE -->
+
                 <div class="form-group">
 
                     <label for="rc">
                         Class Type
                     </label>
 
-                    <select id="rc">
+                    <select
+                        id="rc"
+                        name="age_group"
+                        required
+                    >
 
                         <option value="">
                             Select class
@@ -300,8 +375,13 @@
                 </div>
 
 
+                <!-- PHONE NUMBER -->
+
                 <div class="form-group">
-                    <label for="rx">Phone Number *</label>
+
+                    <label for="rx">
+                        Phone Number *
+                    </label>
 
                     <input
                         type="tel"
@@ -318,7 +398,9 @@
                         Enter your phone number with your country code.
                         Example: +2348012345678
                     </small>
+
                 </div>
+
 
                 <button
                     class="primary-btn full-btn"
@@ -337,20 +419,24 @@
             </div>
 
 
-
-            <!-- Returning Participant Login -->
+            <!-- ==============================
+                 RETURNING PARTICIPANT LOGIN
+            =============================== -->
 
             <div
                 class="form-card hidden"
                 id="participantLoginCard"
             >
 
-                <h2>Welcome Back!</h2>
+                <h2>
+                    Welcome Back!
+                </h2>
 
                 <p class="form-description">
                     This phone number is already registered.
                     Enter your registered phone number to continue.
                 </p>
+
 
                 <div class="form-group">
 
@@ -369,6 +455,7 @@
 
                 </div>
 
+
                 <button
                     class="primary-btn full-btn"
                     id="participantLoginBtn"
@@ -377,10 +464,12 @@
                     Continue to Quiz
                 </button>
 
+
                 <p
                     class="form-message"
                     id="participantLoginMessage"
                 ></p>
+
 
                 <button
                     class="secondary-btn full-btn"
@@ -393,19 +482,24 @@
             </div>
 
 
-            <!-- Game PIN -->
+            <!-- ==============================
+                 GAME PIN
+            =============================== -->
 
             <div
                 class="form-card hidden"
                 id="gamePinCard"
             >
 
-                <h2>Enter Game PIN</h2>
+                <h2>
+                    Enter Game PIN
+                </h2>
 
                 <p class="form-description">
                     Ask your Sunday School teacher
                     for the active Game PIN.
                 </p>
+
 
                 <div class="form-group">
 
@@ -423,6 +517,7 @@
 
                 </div>
 
+
                 <button
                     class="primary-btn full-btn"
                     id="joinQuizBtn"
@@ -430,6 +525,7 @@
                 >
                     Join Quiz
                 </button>
+
 
                 <p
                     class="form-message"
@@ -439,7 +535,9 @@
             </div>
 
 
-            <!-- Quiz Area -->
+            <!-- ==============================
+                 QUIZ AREA
+            =============================== -->
 
             <div
                 class="quiz-area hidden"
@@ -457,13 +555,12 @@
                             QUESTION 1
                         </span>
 
-                        <h2
-                            id="quizSessionTitle"
-                        >
+                        <h2 id="quizSessionTitle">
                             Bible Quiz
                         </h2>
 
                     </div>
+
 
                     <div class="current-score">
 
@@ -471,28 +568,46 @@
                             CURRENT SCORE
                         </small>
 
-                        <strong
-                            id="currentScore"
-                        >
+                        <strong id="currentScore">
                             0
                         </strong>
 
-                       <div class="question-timer-container">
+
+                        <!-- QUESTION TIMER -->
+
+                        <div class="question-timer-container">
+
                             <div class="timer-details">
-                                <span>TIME REMAINING</span>
-                                <strong id="questionTimer">20</strong>
-                                <span>SECONDS</span>
+
+                                <span>
+                                    TIME REMAINING
+                                </span>
+
+                                <strong id="questionTimer">
+                                    20
+                                </strong>
+
+                                <span>
+                                    SECONDS
+                                </span>
+
                             </div>
 
+
                             <div class="timer-track">
+
                                 <div id="timerProgress"></div>
+
                             </div>
+
                         </div>
 
                     </div>
 
                 </div>
 
+
+                <!-- QUIZ PROGRESS -->
 
                 <div class="progress-container">
 
@@ -503,20 +618,23 @@
 
                 </div>
 
+
                 <p
                     class="question-progress"
                     id="questionProgress"
                 ></p>
 
 
+                <!-- QUESTION -->
+
                 <div class="question-card">
 
-                    <h1
-                        id="questionText"
-                    ></h1>
+                    <h1 id="questionText"></h1>
 
                 </div>
 
+
+                <!-- ANSWER OPTIONS -->
 
                 <div
                     class="quiz-options"
@@ -526,7 +644,9 @@
             </div>
 
 
-            <!-- Quiz Complete -->
+            <!-- ==============================
+                 QUIZ COMPLETE
+            =============================== -->
 
             <div
                 class="quiz-complete hidden"
@@ -545,14 +665,17 @@
                     Congratulations!
                 </h2>
 
+
                 <div
                     class="final-score"
                     id="finalScore"
                 ></div>
 
+
                 <p
                     id="finalScoreMessage"
                 ></p>
+
 
                 <button
                     class="primary-btn"
@@ -561,6 +684,89 @@
                 >
                     View Leaderboard
                 </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==============================
+             JHP CANDIDATES PAGE
+             ACCESS CODE REQUIRED
+        =============================== -->
+
+        <section
+            class="page"
+            id="jhpPage"
+        >
+
+            <div class="page-heading">
+
+                <span>
+                    JHP CANDIDATES ONLY
+                </span>
+
+                <h1>
+                    Jesus Highplace Quiz
+                </h1>
+
+                <p>
+                    This registration area is exclusively
+                    for Jesus Highplace candidates.
+                    Enter the official JHP access code
+                    to continue.
+                </p>
+
+            </div>
+
+
+            <!-- JHP ACCESS CODE -->
+
+            <div
+                class="form-card"
+                id="jhpAccessCard"
+            >
+
+                <h2>
+                    JHP Candidate Verification
+                </h2>
+
+                <p class="form-description">
+                    Enter the access code provided by
+                    your Sunday School teacher.
+                </p>
+
+
+                <div class="form-group">
+
+                    <label for="jhpAccessCodeInput">
+                        JHP Access Code
+                    </label>
+
+                    <input
+                        type="password"
+                        id="jhpAccessCodeInput"
+                        placeholder="Enter JHP access code"
+                        autocomplete="off"
+                        required
+                    >
+
+                </div>
+
+
+                <button
+                    class="primary-btn full-btn"
+                    id="verifyJhpAccessBtn"
+                    type="button"
+                >
+                    Verify Access Code
+                </button>
+
+
+                <p
+                    class="form-message"
+                    id="jhpAccessMessage"
+                ></p>
 
             </div>
 
@@ -578,7 +784,9 @@
 
             <div class="page-heading">
 
-                <span>RANKINGS</span>
+                <span>
+                    RANKINGS
+                </span>
 
                 <h1>
                     Leaderboard
@@ -589,10 +797,30 @@
                     and parishes.
                 </p>
 
+                <!-- LIVE LEADERBOARD STATUS -->
+
+                <div
+                    class="live-ranking-note"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <span
+                        class="live-ranking-dot"
+                        aria-hidden="true"
+                    ></span>
+
+                    <span>
+                        Live leaderboard
+                    </span>
+                </div>
+
             </div>
 
 
             <div class="leaderboard-grid">
+
+
+                <!-- INDIVIDUAL LEADERBOARD -->
 
                 <div class="leaderboard-card">
 
@@ -600,9 +828,7 @@
                         🏆 Top Participants
                     </h2>
 
-                    <div
-                        id="generalLeaderboard"
-                    >
+                    <div id="generalLeaderboard">
 
                         <div class="empty-state">
                             Loading leaderboard...
@@ -613,15 +839,15 @@
                 </div>
 
 
+                <!-- PARISH LEADERBOARD -->
+
                 <div class="leaderboard-card">
 
                     <h2>
                         ⛪ Parish Rankings
                     </h2>
 
-                    <div
-                        id="parishLeaderboard"
-                    >
+                    <div id="parishLeaderboard">
 
                         <div class="empty-state">
                             Loading parish rankings...
@@ -647,7 +873,9 @@
 
             <div class="page-heading">
 
-                <span>TEACHER AREA</span>
+                <span>
+                    TEACHER AREA
+                </span>
 
                 <h1>
                     Manage Your Quiz
@@ -661,7 +889,9 @@
             </div>
 
 
-            <!-- Teacher Login -->
+            <!-- ==============================
+                 TEACHER LOGIN
+            =============================== -->
 
             <div
                 class="form-card teacher-login-card"
@@ -694,6 +924,7 @@
                     <label for="pw">
                         Password
                     </label>
+
 
                     <div class="password-wrapper">
 
@@ -734,28 +965,24 @@
             </div>
 
 
-            <!-- Teacher Dashboard -->
+            <!-- ==============================
+                 TEACHER DASHBOARD
+            =============================== -->
 
             <div
                 class="teacher-dashboard hidden"
                 id="teacherDashboard"
             >
 
-                <div
-                    class="teacher-dashboard-header"
-                >
+                <div class="teacher-dashboard-header">
 
                     <div>
 
-                        <h2
-                            id="teacherName"
-                        >
+                        <h2 id="teacherName">
                             Sunday School Teacher
                         </h2>
 
-                        <p
-                            id="teacherClassType"
-                        >
+                        <p id="teacherClassType">
                             Managing Quiz
                         </p>
 
@@ -773,6 +1000,8 @@
                 </div>
 
 
+                <!-- DASHBOARD TABS -->
+
                 <div class="dashboard-tabs">
 
                     <button
@@ -783,12 +1012,14 @@
                         Quiz Sessions
                     </button>
 
+
                     <button
                         data-tab="questions"
                         type="button"
                     >
                         Questions
                     </button>
+
 
                     <button
                         data-tab="participants"
@@ -797,8 +1028,20 @@
                         Participants
                     </button>
 
+
+                    <!-- ANSWER ANALYTICS TAB -->
+
+                    <button
+                        data-tab="analytics"
+                        type="button"
+                    >
+                        Answer Analytics
+                    </button>
+
                 </div>
 
+
+                <!-- DASHBOARD CONTENT -->
 
                 <div
                     id="dashboardContent"
@@ -809,11 +1052,12 @@
 
         </section>
 
-
-
-
     </main>
 
+
+    <!-- ==============================
+         FOOTER
+    =============================== -->
 
     <footer>
 
@@ -825,11 +1069,16 @@
     </footer>
 
 
-    <!-- Supabase -->
+    <!-- ==============================
+         SUPABASE
+    =============================== -->
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <!-- Application JavaScript -->
+
+    <!-- ==============================
+         APPLICATION JAVASCRIPT
+    =============================== -->
 
     <script src="app.js"></script>
 
