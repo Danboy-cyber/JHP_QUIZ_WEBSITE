@@ -1431,119 +1431,139 @@ $("viewResultsLeaderboardBtn")
 // LEADERBOARD
 // =====================================================
 
+
 async function loadLeaderboard() {
 
-    const {
-        data: attempts,
-        error
-    } =
-        await supabaseClient
-            .from("quiz_attempts")
-            .select(`
-                score,
-                status,
-                participants (
-                    id,
-                    nickname,
-                    full_name,
-                    parish
-                )
-            `)
-            .eq(
-                "status",
-                "completed"
-            );
+    const { data: attempts, error } = await supabaseClient
+        .from("quiz_attempts")
+        .select(`
+            id,
+            score,
+            status,
+            participants (
+                id,
+                nickname,
+                full_name,
+                parish
+            )
+        `)
+        .in("status", ["in_progress", "completed"]);
 
     if (error) {
+        console.error("LEADERBOARD ERROR:", error);
 
-        console.error(error);
+        $("generalLeaderboard").innerHTML = `
+            <div class="empty-state">
+                Unable to load leaderboard.
+            </div>
+        `;
 
         return;
-
     }
 
     const playerScores = {};
 
-    (attempts || []).forEach(
-        attempt => {
+    (attempts || []).forEach(attempt => {
 
-            if (
-                !attempt.participants
-            ) {
-                return;
-            }
+        const player = attempt.participants;
 
-            const player =
-                attempt.participants;
+        if (!player) return;
 
-            if (
-                !playerScores[player.id]
-            ) {
+        if (!playerScores[player.id]) {
 
-                playerScores[player.id] = {
-
-                    name:
-                        player.nickname || player.full_name,
-
-                    parish:
-                        player.parish,
-
-                    score: 0
-
-                };
-
-            }
-
-            playerScores[player.id].score +=
-                attempt.score;
+            playerScores[player.id] = {
+                id: player.id,
+                name: player.nickname || player.full_name,
+                parish: player.parish || "Unknown parish",
+                score: 0
+            };
 
         }
-    );
 
-    const sortedPlayers =
-        Object.values(playerScores)
-            .sort(
-                (a, b) =>
-                    b.score - a.score
-            );
+        playerScores[player.id].score +=
+            Number(attempt.score || 0);
 
-    renderIndividualLeaderboard(
-        sortedPlayers
-    );
+    });
 
+    const sortedPlayers = Object.values(playerScores)
+        .sort((a, b) =>
+            b.score - a.score ||
+            a.name.localeCompare(b.name)
+        );
+
+    renderIndividualLeaderboard(sortedPlayers);
+
+    // Calculate parish rankings.
     const parishScores = {};
 
-    sortedPlayers.forEach(
-        player => {
+    sortedPlayers.forEach(player => {
 
-            if (!parishScores[player.parish]) {
+        const parish = player.parish;
 
-                parishScores[player.parish] = 0;
+        parishScores[parish] =
+            (parishScores[parish] || 0) + player.score;
 
-            }
+    });
 
-            parishScores[player.parish] +=
-                player.score;
+    const sortedParishes = Object.entries(parishScores)
+        .map(([parish, score]) => ({
+            parish,
+            score
+        }))
+        .sort((a, b) => b.score - a.score);
 
-        }
-    );
-
-    const sortedParishes =
-        Object.entries(parishScores)
-            .map(([parish, score]) => ({
-                parish,
-                score
-            }))
-            .sort(
-                (a, b) =>
-                    b.score - a.score
-            );
-
-    renderParishLeaderboard(
-        sortedParishes
-    );
+    renderParishLeaderboard(sortedParishes);
 
 }
+
+
+
+// =====================================================
+// LIVE LEADERBOARD REALTIME
+// =====================================================
+
+let leaderboardChannel = null;
+
+function startLeaderboardRealtime() {
+
+    if (leaderboardChannel) return;
+
+    leaderboardChannel = supabaseClient
+        .channel("jhp-live-leaderboard")
+
+        .on(
+            "postgres_changes",
+            {
+                event: "*",
+                schema: "public",
+                table: "quiz_attempts"
+            },
+            () => {
+
+                console.log("Leaderboard score changed.");
+
+                loadLeaderboard();
+
+            }
+        )
+
+        .subscribe(status => {
+
+            console.log(
+                "Leaderboard realtime status:",
+                status
+            );
+
+            if (status === "SUBSCRIBED") {
+                loadLeaderboard();
+            }
+
+        });
+
+}
+
+
+
 
 // =====================================================
 // RENDER INDIVIDUAL LEADERBOARD
@@ -2158,23 +2178,39 @@ document.querySelectorAll("[data-tab]")
 
     });
 
+
+
+  // =====================================================
+// TEACHER DASHBOARD TAB CONTROL
+// =====================================================
+
+let activeDashboardTab = "sessions";
+
 function loadDashboardTab(tab) {
 
     if (!teacherProfile) return;
+
+    activeDashboardTab = tab;
 
     if (tab === "sessions") {
         renderSessionsDashboard();
     }
 
-    if (tab === "questions") {
+    else if (tab === "questions") {
         renderQuestionsDashboard();
     }
 
-    if (tab === "participants") {
+    else if (tab === "participants") {
         renderParticipantsDashboard();
     }
 
+    else if (tab === "analytics") {
+        renderAnswerAnalyticsDashboard();
+    }
+
 }
+
+
 
 // =====================================================
 // END OF PART 2
@@ -3242,6 +3278,359 @@ async function loadTeacherQuestions() {
 
 }
 
+
+
+// =====================================================
+// ANSWER ANALYTICS DASHBOARD
+// =====================================================
+
+async function renderAnswerAnalyticsDashboard() {
+
+    if (!teacherProfile) return;
+
+    $("dashboardContent").innerHTML = `
+
+        <div class="teacher-card">
+
+            <h2>Answer Analytics</h2>
+
+            <p>
+                View the actual answers selected by participants
+                for each quiz question.
+            </p>
+
+            <div class="form-group">
+
+                <label for="analyticsQuestionSelect">
+                    Select Question
+                </label>
+
+                <select id="analyticsQuestionSelect">
+
+                    <option value="">
+                        Loading questions...
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div id="optionDistributionChart">
+
+                <div class="empty-state">
+                    Select a question to view answer statistics.
+                </div>
+
+            </div>
+
+        </div>
+
+    `;
+
+    const select = $("analyticsQuestionSelect");
+
+    const { data: questions, error } = await supabaseClient
+        .from("questions")
+        .select("id, question, options")
+        .eq("class_type", teacherProfile.class_type)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+
+        console.error("ANALYTICS QUESTION ERROR:", error);
+
+        select.innerHTML = `
+            <option value="">Unable to load questions</option>
+        `;
+
+        return;
+    }
+
+    if (!questions || questions.length === 0) {
+
+        select.innerHTML = `
+            <option value="">No questions available</option>
+        `;
+
+        $("optionDistributionChart").innerHTML = `
+            <div class="empty-state">
+                No questions have been created yet.
+            </div>
+        `;
+
+        return;
+    }
+
+    select.innerHTML = questions.map(question => `
+
+        <option value="${escapeHTML(question.id)}">
+            ${escapeHTML(question.question)}
+        </option>
+
+    `).join("");
+
+    select.addEventListener("change", () => {
+
+        loadOptionDistribution(select.value);
+
+    });
+
+    await loadOptionDistribution(select.value);
+
+}
+
+
+// =====================================================
+// LOAD ACTUAL ANSWER DISTRIBUTION
+// =====================================================
+
+async function loadOptionDistribution(questionId) {
+
+    const chart = $("optionDistributionChart");
+
+    if (!chart || !questionId || !teacherProfile) return;
+
+    chart.innerHTML = `
+        <div class="empty-state">
+            Loading participant answers...
+        </div>
+    `;
+
+    // Get the question and its available options.
+    const { data: question, error: questionError } =
+        await supabaseClient
+            .from("questions")
+            .select("id, question, options")
+            .eq("id", questionId)
+            .eq("class_type", teacherProfile.class_type)
+            .single();
+
+    if (questionError || !question) {
+
+        console.error("QUESTION LOAD ERROR:", questionError);
+
+        chart.innerHTML = `
+            <div class="empty-state">
+                Unable to load question.
+            </div>
+        `;
+
+        return;
+    }
+
+    // Get attempts belonging to participants in this teacher's class.
+    const { data: attempts, error: attemptsError } =
+        await supabaseClient
+            .from("quiz_attempts")
+            .select(`
+                id,
+                participants!inner (
+                    class_type
+                )
+            `)
+            .eq(
+                "participants.class_type",
+                teacherProfile.class_type
+            );
+
+    if (attemptsError) {
+
+        console.error("ATTEMPT LOAD ERROR:", attemptsError);
+
+        chart.innerHTML = `
+            <div class="empty-state">
+                Unable to load participant attempts.
+            </div>
+        `;
+
+        return;
+    }
+
+    const attemptIds = (attempts || []).map(
+        attempt => attempt.id
+    );
+
+    let answers = [];
+
+    if (attemptIds.length > 0) {
+
+        const { data, error } = await supabaseClient
+            .from("attempt_answers")
+            .select("selected_answer")
+            .eq("question_id", questionId)
+            .in("attempt_id", attemptIds);
+
+        if (error) {
+
+            console.error("ANSWER FETCH ERROR:", error);
+
+            chart.innerHTML = `
+                <div class="empty-state">
+                    Unable to load saved answers.
+                    Check your Supabase permissions.
+                </div>
+            `;
+
+            return;
+        }
+
+        answers = data || [];
+
+    }
+
+    // Count selections using the original option indexes
+    // saved by answerQuestion() in your existing JavaScript.
+    const options = Array.isArray(question.options)
+        ? question.options
+        : [];
+
+    const counts = options.map((option, index) => {
+
+        const count = answers.filter(answer =>
+
+            Number(answer.selected_answer) === index
+
+        ).length;
+
+        return {
+            label: `Option ${String.fromCharCode(65 + index)}`,
+            answer: option,
+            count
+        };
+
+    });
+
+    const unanswered = answers.filter(answer =>
+
+        Number(answer.selected_answer) === -1
+
+    ).length;
+
+    const totalAnswered = answers.length - unanswered;
+
+    const maxCount = Math.max(
+        1,
+        ...counts.map(item => item.count)
+    );
+
+    chart.innerHTML = `
+
+        <div class="option-chart-summary">
+
+            <strong>${totalAnswered}</strong>
+
+            <span>Total submitted answers</span>
+
+        </div>
+
+        <div class="option-chart-list">
+
+            ${counts.map(item => {
+
+                const percentage =
+                    (item.count / maxCount) * 100;
+
+                return `
+
+                    <div class="option-chart-row">
+
+                        <div class="option-chart-label">
+
+                            <span>
+                                <strong>${item.label}:</strong>
+                                ${escapeHTML(item.answer)}
+                            </span>
+
+                            <strong>
+                                ${item.count}
+                            </strong>
+
+                        </div>
+
+                        <div class="option-chart-track">
+
+                            <div
+                                class="option-chart-bar"
+                                style="width: ${percentage}%"
+                            ></div>
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            }).join("")}
+
+        </div>
+
+        <div class="analytics-footer">
+
+            <p>
+                Total responses: <strong>${answers.length}</strong>
+            </p>
+
+            <p>
+                Unanswered / Timed out:
+                <strong>${unanswered}</strong>
+            </p>
+
+        </div>
+
+    `;
+
+}
+
+
+// =====================================================
+// LIVE ANSWER ANALYTICS
+// =====================================================
+
+let analyticsChannel = null;
+
+function startAnswerAnalyticsRealtime() {
+
+    if (analyticsChannel) return;
+
+    analyticsChannel = supabaseClient
+        .channel("jhp-answer-analytics")
+
+        .on(
+            "postgres_changes",
+            {
+                event: "INSERT",
+                schema: "public",
+                table: "attempt_answers"
+            },
+            () => {
+
+                if (activeDashboardTab !== "analytics") {
+                    return;
+                }
+
+                const select = $("analyticsQuestionSelect");
+
+                if (select && select.value) {
+                    loadOptionDistribution(select.value);
+                }
+
+            }
+        )
+
+        .subscribe(status => {
+
+            console.log(
+                "Answer analytics realtime status:",
+                status
+            );
+
+        });
+
+}
+
+
+
+
 // =====================================================
 // PARTICIPANTS DASHBOARD
 // =====================================================
@@ -3656,4 +4045,19 @@ function startQuestionTimer(resetTime = true) {
 
 }
 
+
+
+// =====================================================
+// APPLICATION INITIALIZATION
+// =====================================================
+
 checkExistingTeacherLogin();
+
+// Load initial leaderboard.
+loadLeaderboard();
+
+// Start live leaderboard updates.
+startLeaderboardRealtime();
+
+// Start live answer analytics updates.
+startAnswerAnalyticsRealtime();

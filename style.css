@@ -1094,3 +1094,100 @@ footer {
     }
 
 }
+
+
+
+
+/* ANSWER ANALYTICS */
+
+.analytics-footer {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f8fafc;
+    border-radius: 10px;
+}
+
+.analytics-footer p {
+    margin: 6px 0;
+    color: #475569;
+    font-size: 14px;
+}
+
+.option-chart-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    padding: 16px;
+    background: #f5f3ff;
+    border-radius: 12px;
+}
+
+.option-chart-summary strong {
+    font-size: 30px;
+    color: #6d28d9;
+}
+
+.option-chart-summary span {
+    color: #64748b;
+}
+
+.option-chart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.option-chart-row {
+    width: 100%;
+}
+
+.option-chart-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.option-chart-track {
+    height: 15px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 30px;
+    background: #e2e8f0;
+}
+
+.option-chart-bar {
+    height: 100%;
+    border-radius: 30px;
+    background: linear-gradient(90deg, #6d28d9, #a78bfa);
+    transition: width 0.4s ease;
+}
+
+/* LIVE LEADERBOARD */
+
+.live-ranking-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    color: #15803d;
+    font-weight: 600;
+}
+
+.live-ranking-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #22c55e;
+    animation: livePulse 1.5s infinite;
+}
+
+@keyframes livePulse {
+    50% {
+        opacity: 0.4;
+    }
+}
