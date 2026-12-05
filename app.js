@@ -2206,11 +2206,7 @@ function loadDashboardTab(tab) {
         renderParticipantsDashboard();
     }
 
-    if (
-        tab === "liveLeaderboard" ||
-        tab === "live-leaderboard" ||
-        tab === "liveleaderboard"
-    ) {
+    if (tab === "liveLeaderboard") {
         renderLiveLeaderboardDashboard();
     }
 
