@@ -2212,7 +2212,7 @@ document.querySelectorAll("[data-tab]")
 
 // }
 
-
+let liveLeaderboardRefreshInterval = null;
 let activeDashboardTab = null;
 
 function loadDashboardTab(tab) {
