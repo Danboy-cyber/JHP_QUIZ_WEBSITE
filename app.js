@@ -2184,31 +2184,196 @@ document.querySelectorAll("[data-tab]")
 // TEACHER DASHBOARD TAB CONTROL
 // =====================================================
 
-let activeDashboardTab = "sessions";
+let liveLeaderboardRefreshInterval = null;
 
 function loadDashboardTab(tab) {
 
     if (!teacherProfile) return;
 
-    activeDashboardTab = tab;
+    // Stop refreshing when leaving the Live Leaderboard tab.
+    clearInterval(liveLeaderboardRefreshInterval);
+    liveLeaderboardRefreshInterval = null;
 
     if (tab === "sessions") {
         renderSessionsDashboard();
     }
 
-    else if (tab === "questions") {
+    if (tab === "questions") {
         renderQuestionsDashboard();
     }
 
-    else if (tab === "participants") {
+    if (tab === "participants") {
         renderParticipantsDashboard();
     }
 
-    else if (tab === "analytics") {
-        renderAnswerAnalyticsDashboard();
+    if (
+        tab === "liveLeaderboard" ||
+        tab === "live-leaderboard" ||
+        tab === "liveleaderboard"
+    ) {
+        renderLiveLeaderboardDashboard();
     }
 
 }
+
+async function renderLiveLeaderboardDashboard() {
+
+    const dashboard = $("dashboardContent");
+
+    if (!dashboard) return;
+
+    dashboard.innerHTML = `
+        <div class="teacher-card live-leaderboard-card">
+
+            <h2>Live Leaderboard</h2>
+
+            <p>
+                Participants' scores and rankings update automatically.
+            </p>
+
+            <div class="live-ranking-note">
+                <span class="live-ranking-dot"></span>
+                Live score updates
+            </div>
+
+            <div id="liveLeaderboardList">
+                Loading live scores...
+            </div>
+
+        </div>
+    `;
+
+    await loadLiveLeaderboardRows();
+
+    // Refresh scores every 2 seconds while this tab is open.
+    liveLeaderboardRefreshInterval = setInterval(() => {
+        loadLiveLeaderboardRows();
+    }, 2000);
+
+}
+
+async function loadLiveLeaderboardRows() {
+
+    const container = $("liveLeaderboardList");
+
+    if (!container || !teacherProfile) return;
+
+    const { data: attempts, error } = await supabaseClient
+        .from("quiz_attempts")
+        .select(`
+            score,
+            status,
+            participants!inner (
+                id,
+                nickname,
+                full_name,
+                parish,
+                class_type
+            )
+        `)
+        .eq("participants.class_type", teacherProfile.class_type)
+        .in("status", ["in_progress", "completed"]);
+
+    if (error) {
+
+        console.error("LIVE LEADERBOARD ERROR:", error);
+
+        container.innerHTML = `
+            <div class="empty-state">
+                Unable to load live scores: ${escapeHTML(error.message)}
+            </div>
+        `;
+
+        return;
+    }
+
+    const playerScores = {};
+
+    (attempts || []).forEach(attempt => {
+
+        const player = attempt.participants;
+
+        if (!player) return;
+
+        if (!playerScores[player.id]) {
+
+            playerScores[player.id] = {
+                name: player.nickname || player.full_name,
+                parish: player.parish,
+                score: 0,
+                status: attempt.status
+            };
+
+        }
+
+        playerScores[player.id].score += Number(attempt.score || 0);
+
+        if (attempt.status === "in_progress") {
+            playerScores[player.id].status = "in_progress";
+        }
+
+    });
+
+    const players = Object.values(playerScores)
+        .sort((a, b) => b.score - a.score);
+
+    if (!players.length) {
+
+        container.innerHTML = `
+            <div class="empty-state">
+                No participants have started a quiz yet.
+            </div>
+        `;
+
+        return;
+    }
+
+    container.innerHTML = players.map((player, index) => {
+
+        const rank = index + 1;
+
+        const medal =
+            rank === 1 ? "🥇" :
+            rank === 2 ? "🥈" :
+            rank === 3 ? "🥉" :
+            rank;
+
+        return `
+            <div class="leaderboard-item">
+
+                <div class="leaderboard-rank">
+                    ${medal}
+                </div>
+
+                <div class="leaderboard-player">
+
+                    <strong>
+                        ${escapeHTML(player.name)}
+                    </strong>
+
+                    <small>
+                        ${escapeHTML(player.parish)}
+                    </small>
+
+                    <small>
+                        ${player.status === "in_progress"
+                            ? "Playing"
+                            : "Completed"}
+                    </small>
+
+                </div>
+
+                <div class="leaderboard-score">
+                    ${Math.round(player.score)}
+                </div>
+
+            </div>
+        `;
+
+    }).join("");
+
+}
+
 
 
 
