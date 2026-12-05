@@ -2184,13 +2184,43 @@ document.querySelectorAll("[data-tab]")
 // TEACHER DASHBOARD TAB CONTROL
 // =====================================================
 
-let liveLeaderboardRefreshInterval = null;
+// let liveLeaderboardRefreshInterval = null;
+
+// function loadDashboardTab(tab) {
+
+//     if (!teacherProfile) return;
+
+//     // Stop refreshing when leaving the Live Leaderboard tab.
+//     clearInterval(liveLeaderboardRefreshInterval);
+//     liveLeaderboardRefreshInterval = null;
+
+//     if (tab === "sessions") {
+//         renderSessionsDashboard();
+//     }
+
+//     if (tab === "questions") {
+//         renderQuestionsDashboard();
+//     }
+
+//     if (tab === "participants") {
+//         renderParticipantsDashboard();
+//     }
+
+//     if (tab === "liveLeaderboard") {
+//         renderLiveLeaderboardDashboard();
+//     }
+
+// }
+
+
+let activeDashboardTab = null;
 
 function loadDashboardTab(tab) {
 
     if (!teacherProfile) return;
 
-    // Stop refreshing when leaving the Live Leaderboard tab.
+    activeDashboardTab = tab;
+
     clearInterval(liveLeaderboardRefreshInterval);
     liveLeaderboardRefreshInterval = null;
 
@@ -2198,16 +2228,20 @@ function loadDashboardTab(tab) {
         renderSessionsDashboard();
     }
 
-    if (tab === "questions") {
+    else if (tab === "questions") {
         renderQuestionsDashboard();
     }
 
-    if (tab === "participants") {
+    else if (tab === "participants") {
         renderParticipantsDashboard();
     }
 
-    if (tab === "liveLeaderboard") {
+    else if (tab === "liveLeaderboard") {
         renderLiveLeaderboardDashboard();
+    }
+
+    else if (tab === "analytics") {
+        renderAnswerAnalyticsDashboard();
     }
 
 }
